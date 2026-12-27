@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UPS Downtime Detection &amp; Behaviour Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Compact Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">UPS Monitor</span>
+          <span class="brand-subtitle">IoT Downtime Detection</span>
+        </div>
+      </div>
+
+      <nav class="view-tabs" role="tablist" aria-label="Dashboard views">
+        <button
+          id="tab-updates"
+          class="view-tab active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="view-updates"
+          data-view="updates"
+          type="button"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          Updates Dashboard
+        </button>
+        <button
+          id="tab-visualisation"
+          class="view-tab"
+          role="tab"
+          aria-selected="false"
+          aria-controls="view-visualisation"
+          data-view="visualisation"
+          type="button"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 3v18h18" />
+            <path d="m7 14 4-4 4 4 5-6" />
+          </svg>
+          Visualisation Dashboard
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="mode-pill" class="mode-pill" title="Active data source">
+          <span class="mode-dot"></span>
+          <span id="mode-label">Live Demo</span>
+        </span>
+        <button id="btn-open-settings" class="icon-btn" type="button" title="Data Source, ThingSpeak &amp; Import" aria-label="Open data source settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <ellipse cx="12" cy="5" rx="9" ry="3" />
+            <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+            <path d="M3 12a9 3 0 0 0 18 0" />
+          </svg>
+          <span class="icon-btn-label">Data Source</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== UPDATES DASHBOARD (Fig. 7) ==================== -->
+      <section id="view-updates" class="view-panel active" role="tabpanel" aria-labelledby="tab-updates">
+        <div class="updates-frame">
+          <div class="updates-header">
+            <h1 class="updates-title">Updates of each location</h1>
+            <div class="updates-meta">
+              <span class="refresh-badge">
+                <span id="refresh-pulse" class="pulse-dot" aria-hidden="true"></span>
+                Auto-refreshing every 5s
+              </span>
+              <button id="btn-manual-refresh" class="refresh-time-btn" type="button" title="Click to refresh now">
+                Last refresh: <strong id="last-refresh-time">--:--:--</strong>
+              </button>
+            </div>
+          </div>
+
+          <div id="device-cards-grid" class="device-cards-grid" aria-live="polite">
+            <!-- Device cards rendered dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VISUALISATION DASHBOARD (Fig. 8) ==================== -->
+      <section id="view-visualisation" class="view-panel" role="tabpanel" aria-labelledby="tab-visualisation" hidden>
+        <div class="vis-frame">
+          <!-- Control Bar matching Fig. 8 -->
+          <form id="vis-filter-form" class="control-bar" novalidate>
+            <div class="control-group control-device">
+              <label for="select-device">Device</label>
+              <select id="select-device" name="device"></select>
+            </div>
+
+            <div class="control-group control-inline-btn">
+              <button id="btn-latest-data" class="btn btn-sky" type="button">Latest Data</button>
+            </div>
+
+            <div class="control-group control-date">
+              <label for="start-date">Start Date</label>
+              <input id="start-date" name="startDate" type="date" placeholder="YYYY-MM-DD" />
+            </div>
+
+            <div class="control-group control-time">
+              <label for="start-time">Start Time</label>
+              <input id="start-time" name="startTime" type="time" placeholder="HH:mm" />
+            </div>
+
+            <div class="control-group control-date">
+              <label for="end-date">End Date</label>
+              <input id="end-date" name="endDate" type="date" placeholder="YYYY-MM-DD" />
+            </div>
+
+            <div class="control-group control-time">
+              <label for="end-time">End Time</label>
+              <input id="end-time" name="endTime" type="time" placeholder="HH:mm" />
+            </div>
+
+            <div class="control-summary" aria-live="polite">
+              <div><span class="summary-key">Start:</span> <span id="summary-start" class="summary-val">—</span></div>
+              <div><span class="summary-key">End:</span> <span id="summary-end" class="summary-val">—</span></div>
+            </div>
+
+            <div class="control-actions">
+              <button id="btn-submit" class="btn btn-primary" type="submit">Submit</button>
+              <button id="btn-clear" class="btn btn-secondary" type="button">Clear</button>
+              <button id="btn-past-outages" class="btn btn-outline-primary" type="button">View Past Outages</button>
+            </div>
+          </form>
+
+          <!-- Chart Card matching Fig. 8 -->
+          <div class="chart-card">
+            <div id="chart-status-bar" class="chart-status-bar">
+              <span id="chart-subtitle" class="chart-subtitle">RMS Input &amp; Output Current — 3 s sampling interval</span>
+              <div class="chart-toolbar">
+                <span id="chart-event-pill" class="event-pill" hidden></span>
+                <button id="btn-reset-zoom" class="btn-chip" type="button" hidden>Reset Zoom</button>
+              </div>
+            </div>
+
+            <div id="chart-wrapper" class="chart-wrapper">
+              <canvas id="ups-chart" aria-label="UPS input and output current time-series chart"></canvas>
+              <div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden>
+                <div id="tooltip-time" class="tooltip-time"></div>
+                <div class="tooltip-row tooltip-input">
+                  <span>Input Current :</span>
+                  <strong id="tooltip-in-val">0.00 A</strong>
+                </div>
+                <div class="tooltip-row tooltip-output">
+                  <span>Output Current :</span>
+                  <strong id="tooltip-out-val">0.00 A</strong>
+                </div>
+                <div id="tooltip-region" class="tooltip-region"></div>
+              </div>
+              <div id="chart-empty" class="chart-empty" hidden>
+                <p>No readings found for the selected time range.</p>
+                <button id="btn-empty-latest" class="btn btn-sky" type="button">Jump to Latest Data</button>
+              </div>
+            </div>
+
+            <!-- Legend row matching Fig. 8 -->
+            <div class="chart-legend">
+              <div class="legend-group legend-regions" role="group" aria-label="Toggle labelled regions">
+                <button type="button" class="legend-item active" data-toggle="outage">
+                  <span class="legend-swatch swatch-outage" aria-hidden="true"></span>
+                  <span>Outage</span>
+                </button>
+                <button type="button" class="legend-item active" data-toggle="stabilisation">
+                  <span class="legend-swatch swatch-stabilisation" aria-hidden="true"></span>
+                  <span>Stabilisation</span>
+                </button>
+                <button type="button" class="legend-item active" data-toggle="charging">
+                  <span class="legend-swatch swatch-charging" aria-hidden="true"></span>
+                  <span>Battery Charging</span>
+                </button>
+              </div>
+
+              <div class="legend-hint">Drag across chart to zoom · Scroll to zoom · Double-click to reset</div>
+
+              <div class="legend-group legend-series" role="group" aria-label="Toggle current series">
+                <button type="button" class="legend-item active" data-toggle="input">
+                  <span class="legend-dot dot-input" aria-hidden="true"></span>
+                  <span>Input Current</span>
+                </button>
+                <button type="button" class="legend-item active" data-toggle="output">
+                  <span class="legend-dot dot-output" aria-hidden="true"></span>
+                  <span>Output Current</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== PAST OUTAGES MODAL ==================== -->
+  <dialog id="dialog-outages" class="modal-dialog modal-lg" aria-labelledby="dialog-outages-title">
+    <div class="modal-header">
+      <div>
+        <h2 id="dialog-outages-title" class="modal-title">Detected Past Outages</h2>
+        <p class="modal-subtitle">Automatically identified from the 3 s RMS input-current stream using baseline-agnostic detection</p>
+      </div>
+      <button class="modal-close" type="button" data-close="dialog-outages" aria-label="Close modal">&times;</button>
+    </div>
+
+    <div class="modal-toolbar">
+      <div class="modal-filter">
+        <label for="outage-filter-device">Filter:</label>
+        <select id="outage-filter-device">
+          <option value="all">All Devices</option>
+        </select>
+      </div>
+      <div class="modal-filter">
+        <label for="outage-filter-pattern">Status:</label>
+        <select id="outage-filter-pattern">
+          <option value="all">All Events</option>
+          <option value="healthy">Healthy Recovery</option>
+          <option value="fault">Abnormal / Fault</option>
+        </select>
+      </div>
+      <div id="outage-count-summary" class="modal-stats"></div>
+    </div>
+
+    <div class="modal-body table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Device</th>
+            <th>Outage Start (IST)</th>
+            <th>Outage End (IST)</th>
+            <th>Duration</th>
+            <th>Baseline B<sub>outage</sub></th>
+            <th>Recovery Pattern</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="outages-table-body"></tbody>
+      </table>
+    </div>
+  </dialog>
+
+  <!-- ==================== DATA SOURCE & THINGSPEAK MODAL ==================== -->
+  <dialog id="dialog-settings" class="modal-dialog modal-md" aria-labelledby="dialog-settings-title">
+    <div class="modal-header">
+      <div>
+        <h2 id="dialog-settings-title" class="modal-title">Data Source &amp; Hardware Integration</h2>
+        <p class="modal-subtitle">Connect ThingSpeak, import CSV/JSON logs, or simulate live UPS outage events</p>
+      </div>
+      <button class="modal-close" type="button" data-close="dialog-settings" aria-label="Close modal">&times;</button>
+    </div>
+
+    <div class="modal-body settings-stack">
+      <!-- Live Test Outage Trigger -->
+      <section class="settings-card">
+        <h3>Simulate Live Outage Event</h3>
+        <p class="settings-desc">Inject a real-time outage onto any device to test the 5 s Updates auto-refresh and automatic region labelling.</p>
+        <div class="settings-row">
+          <select id="sim-device"></select>
+          <select id="sim-pattern">
+            <option value="pattern1">Pattern 1 (Surge + Charging)</option>
+            <option value="pattern2">Pattern 2 (Smooth Recovery)</option>
+            <option value="pattern3">Pattern 3 (Fault — No Charging)</option>
+          </select>
+          <button id="btn-inject-outage" class="btn btn-primary" type="button">Inject Event</button>
+        </div>
+      </section>
+
+      <!-- ThingSpeak Cloud Connection -->
+      <section class="settings-card">
+        <h3>ThingSpeak Cloud Feed (ESP32 / GSM)</h3>
+        <p class="settings-desc">Pull live bulk-uploaded RMS current packets directly from your ThingSpeak channel into the dashboard.</p>
+        <div class="form-grid-2">
+          <div class="control-group">
+            <label for="ts-device">Target Device</label>
+            <select id="ts-device"></select>
+          </div>
+          <div class="control-group">
+            <label for="ts-channel">Channel ID</label>
+            <input id="ts-channel" type="text" placeholder="e.g. 2456789" inputmode="numeric" />
+          </div>
+          <div class="control-group">
+            <label for="ts-apikey">Read API Key (optional if public)</label>
+            <input id="ts-apikey" type="text" placeholder="ThingSpeak Read API key" />
+          </div>
+          <div class="control-group">
+            <label for="ts-results">Max Samples to Fetch</label>
+            <input id="ts-results" type="number" min="50" max="8000" value="1500" />
+          </div>
+          <div class="control-group">
+            <label for="ts-field-in">Input Current Field</label>
+            <select id="ts-field-in">
+              <option value="field1" selected>field1</option>
+              <option value="field2">field2</option>
+              <option value="field3">field3</option>
+              <option value="field4">field4</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="ts-field-out">Output Current Field</label>
+            <select id="ts-field-out">
+              <option value="field1">field1</option>
+              <option value="field2" selected>field2</option>
+              <option value="field3">field3</option>
+              <option value="field4">field4</option>
+            </select>
+          </div>
+        </div>
+        <div class="settings-actions">
+          <button id="btn-sync-ts" class="btn btn-primary" type="button">Fetch &amp; Detect Outages</button>
+          <span id="ts-status" class="inline-feedback"></span>
+        </div>
+      </section>
+
+      <!-- Import Local CSV / JSON -->
+      <section class="settings-card">
+        <h3>Import CSV / JSON Time-Series</h3>
+        <p class="settings-desc">Upload recordings with columns <code>timestamp</code>, <code>input_current</code>, <code>output_current</code> (or ThingSpeak JSON export).</p>
+        <div class="settings-row">
+          <select id="import-device"></select>
+          <input id="import-file" type="file" accept=".csv,.json,text/csv,application/json" />
+        </div>
+        <div id="import-status" class="inline-feedback"></div>
+      </section>
+
+      <!-- Export & Reset -->
+      <section class="settings-card">
+        <h3>Local Backup &amp; Export</h3>
+        <div class="settings-row">
+          <button id="btn-export-csv" class="btn btn-secondary" type="button">Export Current Device CSV</button>
+          <button id="btn-export-events" class="btn btn-secondary" type="button">Export Events DB (JSON)</button>
+          <button id="btn-reset-demo" class="btn btn-outline-danger" type="button">Reset Demo Dataset</button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <script src="js/detector.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
